@@ -1,10 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;700&display=swap');
 @import url('mediaControl.css');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-* {
+img {
+  -webkit-user-drag: none;
   user-select: none;
 }
 
@@ -24,7 +24,7 @@ img {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-poppins), 'Poppins', system-ui, sans-serif;
 }
 
 /* Hyperlink hover effects - smooth transitions for link interactions */
@@ -36,35 +36,52 @@ a {
     background-color 0.2s ease;
 }
 
-/* Global button reset requested: green text, bold labels, no radius, no hover effect */
+/* Buttons: neutral base, component classes control colour/radius/hover.
+   (Previously every hover/focus state was disabled with !important, which hid
+   all interactive feedback and keyboard focus.) */
 button,
 input[type='button'],
 input[type='submit'],
 input[type='reset'] {
-  border-radius: 0 !important;
-  color: inherit !important;
-  font-weight: 400 !important;
-  transition: none !important;
+  font: inherit;
+  cursor: pointer;
 }
 
-button:hover,
-button:focus,
-button:active,
-input[type='button']:hover,
-input[type='button']:focus,
-input[type='button']:active,
-input[type='submit']:hover,
-input[type='submit']:focus,
-input[type='submit']:active,
-input[type='reset']:hover,
-input[type='reset']:focus,
-input[type='reset']:active {
-  border-radius: 0 !important;
-  color: inherit !important;
-  font-weight: 400 !important;
-  box-shadow: none !important;
-  transform: none !important;
-  transition: none !important;
+button:disabled,
+input[type='submit']:disabled {
+  cursor: not-allowed;
+}
+
+/* Visible keyboard focus everywhere (mouse clicks don't show it) */
+:focus-visible {
+  outline: 3px solid rgba(22, 163, 74, 0.55);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  color: #1f2937;
+  background-color: #ffffff;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Keep dashboard sidebar text/icons black while retaining global button rules elsewhere */
@@ -1377,4 +1394,20 @@ input[type='reset']:active {
   .dash-form-input-muted {
     @apply block w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 px-3 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-green-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-green-500/20;
   }
+}
+
+/* Skip link: hidden until focused with the keyboard */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  z-index: 1000;
+  background: #15803d;
+  color: #fff;
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 1rem;
 }

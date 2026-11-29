@@ -1,197 +1,175 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Link as Scroll } from 'react-scroll';
-import { FaBars } from 'react-icons/fa6';
+import { FaBars, FaChevronDown } from 'react-icons/fa6';
 import { IoClose } from 'react-icons/io5';
 import './Navigation.css';
+
+const ABOUT_LINKS = [
+  { href: '/mission', label: 'Vision & Mission' },
+  { href: '/objectives', label: 'Objectives' },
+  { href: '/organogram', label: 'Organogram' },
+  { href: '/staff', label: 'Staff' },
+  { href: '/villages', label: 'Villages' },
+];
+
+const SECTION_LINKS = [
+  { to: 'home-seven', label: 'Our Work' },
+  { to: 'home-eight', label: 'Annual Report' },
+  { to: 'home-five', label: 'Parameters' },
+];
+
+const PAGE_LINKS = [
+  { href: '/activities', label: 'Activities' },
+  { href: '/awards', label: 'Awards' },
+  { href: '/gallery', label: 'Gallery' },
+  { href: '/news', label: 'News' },
+  { href: '/GOP', label: 'GOP' },
+];
+
+const scrollProps = { spy: true, smooth: true, offset: -90, duration: 500, href: '#' };
 
 const Navigation = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 100);
-    };
-
-    window.addEventListener('scroll', handleScroll);
+    const handleScroll = () => setIsScrolled(window.scrollY > 100);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const toggleMobileMenu = () => {
-    setIsMobileMenuOpen(!isMobileMenuOpen);
-  };
+  const closeMobileMenu = useCallback(() => setIsMobileMenuOpen(false), []);
 
-  const closeMobileMenu = () => {
-    setIsMobileMenuOpen(false);
-  };
+  // Escape closes menus; lock page scroll while the mobile menu is open
+  useEffect(() => {
+    const onKey = e => {
+      if (e.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+        setAboutOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = isMobileMenuOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isMobileMenuOpen]);
 
   return (
     <>
-      {/* Desktop Navigation - Only shows after scroll */}
-      {isScrolled && (
-        <div className="navigation scrolled">
-          <div className="nav-container">
-            <div className="nav-links-container">
-              <h1 className="nav-title-scrolled">
-                Smart Village <span>Revolution</span>
-              </h1>
+      {/* Desktop navigation: slides in once the hero header has scrolled away */}
+      <nav
+        className={`navigation ${isScrolled ? 'scrolled' : ''}`}
+        aria-label="Main"
+        aria-hidden={!isScrolled}
+        inert={!isScrolled ? true : undefined}
+      >
+        <div className="nav-container">
+          <div className="nav-links-container">
+            <Link href="/" className="nav-title-scrolled">
+              Smart Village <span>Revolution</span>
+            </Link>
 
-              <div className="nav-links">
-                <div className="dropdown">
-                  <Scroll
-                    className="nav-link"
-                    to="home-two"
-                    spy={true}
-                    smooth={true}
-                    offset={-70}
-                    duration={500}
-                  >
-                    About
-                  </Scroll>
-                  <div className="dropdown-content">
-                    <Link href="/mission">Vision & Mission</Link>
-                    <Link href="/objectives">Objectives</Link>
-                    <Link href="/organogram">Organogram</Link>
-                    <Link href="/staff">Staff</Link>
-                    <Link href="/villages">Villages</Link>
-                  </div>
+            <ul className="nav-links">
+              <li
+                className={`dropdown ${aboutOpen ? 'open' : ''}`}
+                onMouseEnter={() => setAboutOpen(true)}
+                onMouseLeave={() => setAboutOpen(false)}
+              >
+                <button
+                  type="button"
+                  className="nav-link nav-dropdown-toggle"
+                  aria-expanded={aboutOpen}
+                  aria-haspopup="true"
+                  onClick={() => setAboutOpen(o => !o)}
+                >
+                  About <FaChevronDown aria-hidden="true" className="nav-caret" />
+                </button>
+                <div className="dropdown-content" role="menu">
+                  {ABOUT_LINKS.map(l => (
+                    <Link
+                      key={l.href}
+                      href={l.href}
+                      role="menuitem"
+                      onClick={() => setAboutOpen(false)}
+                    >
+                      {l.label}
+                    </Link>
+                  ))}
                 </div>
+              </li>
 
-                <Scroll
-                  className="nav-link"
-                  to="home-seven"
-                  spy={true}
-                  smooth={true}
-                  offset={-70}
-                  duration={500}
-                >
-                  Our Work
-                </Scroll>
+              {SECTION_LINKS.map(l => (
+                <li key={l.to}>
+                  <Scroll className="nav-link" activeClass="active" to={l.to} {...scrollProps}>
+                    {l.label}
+                  </Scroll>
+                </li>
+              ))}
 
-                <Scroll
-                  className="nav-link"
-                  to="home-eight"
-                  spy={true}
-                  smooth={true}
-                  offset={-70}
-                  duration={500}
-                >
-                  Annual Report
-                </Scroll>
-
-                <Scroll
-                  className="nav-link"
-                  to="home-five"
-                  spy={true}
-                  smooth={true}
-                  offset={-70}
-                  duration={500}
-                >
-                  Parameters
-                </Scroll>
-
-                <Link className="nav-link" href="/awards">
-                  Awards
-                </Link>
-
-                <Link className="nav-link" href="/gallery">
-                  Gallery
-                </Link>
-
-                <Link className="nav-link" href="/news">
-                  News
-                </Link>
-
-                <Link className="nav-link" href="/GOP">
-                  GOP
-                </Link>
-              </div>
-            </div>
+              {PAGE_LINKS.map(l => (
+                <li key={l.href}>
+                  <Link className="nav-link" href={l.href}>
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
-      )}
+      </nav>
 
-      {/* Mobile Navigation - Always visible */}
-      <div className="mobile-nav">
+      {/* Mobile navigation */}
+      <nav className="mobile-nav" aria-label="Mobile">
         <div className="mobile-nav-header">
-          <h1 className="mobile-nav-title">
+          <Link href="/" className="mobile-nav-title" onClick={closeMobileMenu}>
             Smart Village <span>Revolution</span>
-          </h1>
-          <button className="mobile-menu-toggle" onClick={toggleMobileMenu}>
+          </Link>
+          <button
+            type="button"
+            className="mobile-menu-toggle"
+            onClick={() => setIsMobileMenuOpen(o => !o)}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-menu"
+            aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+          >
             {isMobileMenuOpen ? <IoClose /> : <FaBars />}
           </button>
         </div>
 
-        <div className={`mobile-menu ${isMobileMenuOpen ? 'open' : ''}`}>
+        <div id="mobile-menu" className={`mobile-menu ${isMobileMenuOpen ? 'open' : ''}`}>
           <div className="mobile-menu-content">
             <div className="mobile-menu-section">
               <h3>About</h3>
-              <Link href="/mission" onClick={closeMobileMenu}>
-                Vision & Mission
-              </Link>
-              <Link href="/objectives" onClick={closeMobileMenu}>
-                Objectives
-              </Link>
-              <Link href="/organogram" onClick={closeMobileMenu}>
-                Organogram
-              </Link>
-              <Link href="/staff" onClick={closeMobileMenu}>
-                Staff
-              </Link>
-              <Link href="/villages" onClick={closeMobileMenu}>
-                Villages
-              </Link>
+              {ABOUT_LINKS.map(l => (
+                <Link key={l.href} href={l.href} onClick={closeMobileMenu}>
+                  {l.label}
+                </Link>
+              ))}
             </div>
 
-            <Scroll
-              to="home-seven"
-              spy={true}
-              smooth={true}
-              offset={-70}
-              duration={500}
-              onClick={closeMobileMenu}
-            >
-              Our Work
-            </Scroll>
+            {SECTION_LINKS.map(l => (
+              <Scroll key={l.to} to={l.to} {...scrollProps} onClick={closeMobileMenu}>
+                {l.label}
+              </Scroll>
+            ))}
 
-            <Scroll
-              to="home-eight"
-              spy={true}
-              smooth={true}
-              offset={-70}
-              duration={500}
-              onClick={closeMobileMenu}
-            >
-              Annual Report
-            </Scroll>
-
-            <Scroll
-              to="home-five"
-              spy={true}
-              smooth={true}
-              offset={-70}
-              duration={500}
-              onClick={closeMobileMenu}
-            >
-              Parameters
-            </Scroll>
-
-            <Link href="/gallery" onClick={closeMobileMenu}>
-              Gallery
-            </Link>
-
-            <Link href="/news" onClick={closeMobileMenu}>
-              News
-            </Link>
-
-            <Link href="/GOP" onClick={closeMobileMenu}>
-              GOP
-            </Link>
+            {PAGE_LINKS.map(l => (
+              <Link key={l.href} href={l.href} onClick={closeMobileMenu}>
+                {l.label}
+              </Link>
+            ))}
           </div>
         </div>
-      </div>
+      </nav>
     </>
   );
 };
