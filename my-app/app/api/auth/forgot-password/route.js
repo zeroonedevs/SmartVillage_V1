@@ -1,10 +1,19 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '../../../../lib/mongodb';
 import User from '../../../../models/User';
+import crypto from 'crypto';
 import { sendResetEmail, isMailConfigured } from '../../../../lib/mail';
+import { rateLimit, clientIp } from '../../../../lib/auth';
 
 export async function POST(request) {
   try {
+    if (!rateLimit(`forgot:${clientIp(request)}`, { limit: 5, windowMs: 60 * 60 * 1000 })) {
+      return NextResponse.json(
+        { success: false, message: 'Too many requests. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
     let { email } = await request.json();
 
     if (!email) {
@@ -42,7 +51,7 @@ export async function POST(request) {
       );
     }
 
-    const resetToken = Math.floor(100000 + Math.random() * 900000).toString();
+    const resetToken = crypto.randomInt(100000, 1000000).toString();
     const resetTokenExpiry = new Date(Date.now() + 3600000);
 
     user.resetToken = resetToken;

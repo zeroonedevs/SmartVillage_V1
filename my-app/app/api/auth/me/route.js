@@ -1,15 +1,12 @@
 import { NextResponse } from 'next/server';
+import { getSession, isAuthenticated } from '../../../../lib/auth';
 import dbConnect from '../../../../lib/mongodb';
 import User from '../../../../models/User';
 
 export const dynamic = 'force-dynamic';
 
 function checkAuth(request) {
-  const authCookie = request.cookies.get('gop_admin_session');
-  if (!authCookie || authCookie.value !== 'authenticated') {
-    return false;
-  }
-  return true;
+  return isAuthenticated(request);
 }
 
 export async function GET(request) {
@@ -18,12 +15,7 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const userIdCookie = request.cookies.get('user_id');
-    if (!userIdCookie?.value) {
-      return NextResponse.json({ error: 'User ID not found' }, { status: 401 });
-    }
-
-    const uid = Number(userIdCookie.value);
+    const uid = Number(getSession(request)?.userID);
     if (Number.isNaN(uid)) {
       return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
     }

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAuth } from '../../../lib/auth';
 import dbConnect from '../../../lib/mongodb';
 import Village from '../../../models/Village';
 
@@ -16,6 +17,8 @@ export async function GET() {
 }
 
 export async function POST(req) {
+  const denied = requireAuth(req);
+  if (denied) return denied;
   try {
     await dbConnect();
     const body = await req.json();
@@ -26,6 +29,8 @@ export async function POST(req) {
   }
 }
 export async function DELETE(req) {
+  const denied = requireAuth(req);
+  if (denied) return denied;
   try {
     await dbConnect();
     const { id } = await req.json();

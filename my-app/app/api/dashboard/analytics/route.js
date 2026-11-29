@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isAdmin } from '../../../../lib/auth';
 import dbConnect from '../../../../lib/mongodb';
 import Activity from '../../../../models/Activity';
 import Village from '../../../../models/Village';
@@ -10,12 +11,7 @@ import GopRegistration from '../../../../models/GopRegistration';
 import Staff from '../../../../models/Staff';
 
 function checkAdminAuth(request) {
-  const authCookie = request.cookies.get('gop_admin_session');
-  const roleCookie = request.cookies.get('user_role');
-  if (!authCookie || authCookie.value !== 'authenticated' || roleCookie?.value !== 'admin') {
-    return false;
-  }
-  return true;
+  return isAdmin(request);
 }
 
 export async function GET(request) {

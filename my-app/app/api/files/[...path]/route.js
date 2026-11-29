@@ -13,7 +13,6 @@ const s3Client = new S3Client({
 export async function GET(request, { params }) {
   try {
     const resolvedParams = await params;
-    console.log('Proxy Params:', resolvedParams);
     const { path } = resolvedParams;
 
     if (!path) {
@@ -22,6 +21,9 @@ export async function GET(request, { params }) {
     }
 
     const key = path.join('/');
+    if (key.includes('..') || key.startsWith('/')) {
+      return new NextResponse('Invalid Path', { status: 400 });
+    }
 
     const command = new GetObjectCommand({
       Bucket: process.env.R2_BUCKET_NAME,
@@ -34,6 +36,7 @@ export async function GET(request, { params }) {
       headers: {
         'Content-Type': response.ContentType || 'application/octet-stream',
         'Cache-Control': 'public, max-age=31536000, immutable',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   } catch (error) {

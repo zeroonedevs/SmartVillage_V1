@@ -1,5 +1,6 @@
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { NextResponse } from 'next/server';
+import { requireAuth } from '../../../../lib/auth';
 
 const s3Client = new S3Client({
   region: 'auto',
@@ -11,6 +12,8 @@ const s3Client = new S3Client({
 });
 
 export async function POST(request) {
+  const denied = requireAuth(request);
+  if (denied) return denied;
   try {
     const formData = await request.formData();
     const file = formData.get('file');
@@ -20,14 +23,41 @@ export async function POST(request) {
       return NextResponse.json({ error: 'No file received' }, { status: 400 });
     }
 
+    const MAX_BYTES = 10 * 1024 * 1024;
+    if (typeof file === 'string' || file.size > MAX_BYTES) {
+      return NextResponse.json({ error: 'File is too large (max 10MB)' }, { status: 413 });
+    }
+
+    const ALLOWED_TYPES = [
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'image/avif',
+    ];
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    const extToType = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif' };
+    const contentType = ALLOWED_TYPES.includes(file.type) ? file.type : extToType[ext];
+    if (!contentType) {
+      return NextResponse.json({ error: 'Only PDF and image files are allowed' }, { status: 400 });
+    }
+
+    // Keep keys predictable and safe: letters, digits, dash, underscore, dot only
+    const safeFolder = String(folder).replace(/[^a-zA-Z0-9_-]/g, '') || 'uploads';
+    const safeName = file.name
+      .replace(/\s+/g, '-')
+      .replace(/[^a-zA-Z0-9._-]/g, '')
+      .slice(-120) || `file.${ext || 'bin'}`;
+
     const buffer = Buffer.from(await file.arrayBuffer());
-    const fileName = `${folder}/${Date.now()}-${file.name.replace(/\s+/g, '-')}`;
+    const fileName = `${safeFolder}/${Date.now()}-${safeName}`;
 
     const command = new PutObjectCommand({
       Bucket: process.env.R2_BUCKET_NAME,
       Key: fileName,
       Body: buffer,
-      ContentType: file.type,
+      ContentType: contentType,
     });
 
     await s3Client.send(command);
@@ -37,6 +67,6 @@ export async function POST(request) {
     return NextResponse.json({ success: true, fileUrl });
   } catch (error) {
     console.error('Upload error:', error);
-    return NextResponse.json({ error: 'Upload failed: ' + error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Upload failed. Please try again.' }, { status: 500 });
   }
 }

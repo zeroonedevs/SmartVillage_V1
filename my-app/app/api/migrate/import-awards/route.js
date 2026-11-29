@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isAdmin } from '../../../../lib/auth';
 import dbConnect from '../../../../lib/mongodb';
 import Award from '../../../../models/Award';
 
@@ -63,8 +64,7 @@ const existingAwards = [
 
 export async function POST(request) {
   try {
-    const authCookie = request.cookies.get('gop_admin_session');
-    if (!authCookie || authCookie.value !== 'authenticated') {
+        if (!isAdmin(request)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

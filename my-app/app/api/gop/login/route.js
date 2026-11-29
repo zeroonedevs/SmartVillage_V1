@@ -3,9 +3,22 @@ import dbConnect from '../../../../lib/mongodb';
 import User from '../../../../models/User';
 import GopAdmin from '../../../../models/GopAdmin';
 import bcrypt from 'bcryptjs';
+import {
+  createSessionToken,
+  sessionCookieOptions,
+  rateLimit,
+  clientIp,
+} from '../../../../lib/auth';
 
 export async function POST(request) {
   try {
+    if (!rateLimit(`login:${clientIp(request)}`, { limit: 10, windowMs: 15 * 60 * 1000 })) {
+      return NextResponse.json(
+        { success: false, message: 'Too many login attempts. Please try again in 15 minutes.' },
+        { status: 429 }
+      );
+    }
+
     const { userId, password } = await request.json();
 
     if (userId === undefined || userId === null || !password) {
@@ -70,20 +83,15 @@ export async function POST(request) {
       { status: 200 }
     );
 
-    const cookieBase = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      // 'lax' works reliably after login redirects; 'strict' can drop cookies in some browser flows
-      sameSite: 'lax',
-      maxAge: 86400,
-      path: '/',
-    };
-
-    response.cookies.set('gop_admin_session', 'authenticated', cookieBase);
-
-    response.cookies.set('user_role', role || user.role, cookieBase);
-
-    response.cookies.set('user_id', String(user.userID), cookieBase);
+    // Signed session: role and user id are inside the token and verified on every request.
+    response.cookies.set(
+      'gop_admin_session',
+      createSessionToken({ userID: user.userID, role: role || user.role }),
+      sessionCookieOptions
+    );
+    // Clear legacy plain-text cookies from older sessions
+    response.cookies.set('user_role', '', { ...sessionCookieOptions, maxAge: 0 });
+    response.cookies.set('user_id', '', { ...sessionCookieOptions, maxAge: 0 });
 
     return response;
   } catch (error) {
@@ -97,8 +105,7 @@ export async function POST(request) {
       {
         success: false,
         message: 'Internal Server Error',
-        error: error.message,
-        details: process.env.NODE_ENV === 'development' ? error.stack : undefined,
+        details: process.env.NODE_ENV === 'development' ? error.message : undefined,
       },
       { status: 500 }
     );

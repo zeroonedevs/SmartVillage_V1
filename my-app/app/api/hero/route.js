@@ -1,15 +1,10 @@
 import { NextResponse } from 'next/server';
+import { isAuthenticated } from '../../../lib/auth';
 import dbConnect from '../../../lib/mongodb';
 import Hero from '../../../models/Hero';
 
 async function checkAuth(request) {
-  const authCookie = request.cookies.get('gop_admin_session');
-  if (!authCookie || authCookie.value !== 'authenticated') {
-    const token = request.headers.get('Authorization')?.split(' ')[1];
-    if (!token) return false;
-    // Add token validation logic here if needed
-  }
-  return true;
+  return isAuthenticated(request);
 }
 
 export async function GET(request) {

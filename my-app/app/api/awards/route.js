@@ -1,13 +1,10 @@
 import { NextResponse } from 'next/server';
+import { isAuthenticated } from '../../../lib/auth';
 import dbConnect from '../../../lib/mongodb';
 import Award from '../../../models/Award';
 
 function checkAuth(request) {
-  const authCookie = request.cookies.get('gop_admin_session');
-  if (!authCookie || authCookie.value !== 'authenticated') {
-    return false;
-  }
-  return true;
+  return isAuthenticated(request);
 }
 
 export async function GET(request) {

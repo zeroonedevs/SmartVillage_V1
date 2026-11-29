@@ -7,9 +7,10 @@ export async function POST(request) {
   try {
     const { secret, userID, name, password } = await request.json();
 
-    const INIT_SECRET = process.env.ADMIN_INIT_SECRET || 'svr-kluniversity-2026';
+    // Only usable when ADMIN_INIT_SECRET is explicitly configured on the server.
+    const INIT_SECRET = process.env.ADMIN_INIT_SECRET;
 
-    if (secret !== INIT_SECRET) {
+    if (!INIT_SECRET || INIT_SECRET.length < 12 || secret !== INIT_SECRET) {
       return NextResponse.json({ success: false, message: 'Invalid secret key' }, { status: 403 });
     }
 
@@ -48,7 +49,7 @@ export async function POST(request) {
   } catch (error) {
     console.error('Admin initialization error:', error);
     return NextResponse.json(
-      { success: false, message: 'Internal Server Error', error: error.message },
+      { success: false, message: 'Internal Server Error' },
       { status: 500 }
     );
   }

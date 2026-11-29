@@ -1,15 +1,11 @@
 import { NextResponse } from 'next/server';
+import { getSession, isAdmin } from '../../../../lib/auth';
 import dbConnect from '../../../../lib/mongodb';
 import User from '../../../../models/User';
 import bcrypt from 'bcryptjs';
 
 function checkAdminAuth(request) {
-  const authCookie = request.cookies.get('gop_admin_session');
-  const roleCookie = request.cookies.get('user_role');
-  if (!authCookie || authCookie.value !== 'authenticated' || roleCookie?.value !== 'admin') {
-    return false;
-  }
-  return true;
+  return isAdmin(request);
 }
 
 export async function PUT(request, { params }) {
@@ -93,8 +89,8 @@ export async function DELETE(request, { params }) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    const userIdCookie = request.cookies.get('user_id');
-    if (userIdCookie && Number(userIdCookie.value) === user.userID) {
+    const session = getSession(request);
+    if (session && Number(session.userID) === user.userID) {
       return NextResponse.json({ error: 'Cannot delete your own account' }, { status: 400 });
     }
 

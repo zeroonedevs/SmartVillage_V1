@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getSession } from '../../../../lib/auth';
 import bcrypt from 'bcryptjs';
 import dbConnect from '../../../../lib/mongodb';
 import User from '../../../../models/User';
@@ -6,14 +7,8 @@ import User from '../../../../models/User';
 export const dynamic = 'force-dynamic';
 
 function getSessionUserId(request) {
-  const authCookie = request.cookies.get('gop_admin_session');
-  if (!authCookie || authCookie.value !== 'authenticated') {
-    return null;
-  }
-  const userIdCookie = request.cookies.get('user_id');
-  if (!userIdCookie?.value) return null;
-  const uid = Number(userIdCookie.value);
-  return Number.isNaN(uid) ? null : uid;
+  const session = getSession(request);
+  return session ? Number(session.userID) : null;
 }
 
 export async function POST(request) {

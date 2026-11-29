@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAuth } from '../../../../lib/auth';
 import dbConnect from '../../../../lib/mongodb';
 import Gallery from '../../../../models/Gallery';
 
@@ -14,6 +15,8 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const denied = requireAuth(request);
+  if (denied) return denied;
   await dbConnect();
 
   try {
@@ -26,6 +29,8 @@ export async function POST(request) {
 }
 
 export async function PUT(request) {
+  const denied = requireAuth(request);
+  if (denied) return denied;
   await dbConnect();
   try {
     const { id, order } = await request.json();
@@ -44,6 +49,8 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const denied = requireAuth(request);
+  if (denied) return denied;
   await dbConnect();
   try {
     const { id } = await request.json();

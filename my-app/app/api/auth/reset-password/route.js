@@ -2,9 +2,17 @@ import { NextResponse } from 'next/server';
 import dbConnect from '../../../../lib/mongodb';
 import User from '../../../../models/User';
 import bcrypt from 'bcryptjs';
+import { rateLimit, clientIp } from '../../../../lib/auth';
 
 export async function POST(request) {
   try {
+    if (!rateLimit(`reset:${clientIp(request)}`, { limit: 10, windowMs: 60 * 60 * 1000 })) {
+      return NextResponse.json(
+        { success: false, message: 'Too many attempts. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
     let { email, resetCode, newPassword } = await request.json();
 
     if (!email || !resetCode || !newPassword) {
@@ -14,7 +22,15 @@ export async function POST(request) {
       );
     }
 
-    email = email.toLowerCase().trim();
+    email = String(email).toLowerCase().trim();
+    resetCode = String(resetCode).trim();
+
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      return NextResponse.json(
+        { success: false, message: 'New password must be at least 8 characters' },
+        { status: 400 }
+      );
+    }
 
     await dbConnect();
 

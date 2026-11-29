@@ -5,15 +5,11 @@ import bcrypt from 'bcryptjs';
 
 export async function POST(request) {
   try {
-    if (process.env.NODE_ENV === 'production') {
-      const { secret } = await request.json();
-      const INIT_SECRET = process.env.ADMIN_INIT_SECRET || 'svr-kluniversity-2026';
-      if (secret !== INIT_SECRET) {
-        return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
-      }
+    const { secret, userID, name, password } = await request.json();
+    const INIT_SECRET = process.env.ADMIN_INIT_SECRET;
+    if (!INIT_SECRET || INIT_SECRET.length < 12 || secret !== INIT_SECRET) {
+      return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
     }
-
-    const { userID, name, password } = await request.json();
 
     if (!userID || !name || !password) {
       return NextResponse.json(
@@ -53,7 +49,7 @@ export async function POST(request) {
   } catch (error) {
     console.error('Create admin error:', error);
     return NextResponse.json(
-      { success: false, message: 'Internal Server Error', error: error.message },
+      { success: false, message: 'Internal Server Error' },
       { status: 500 }
     );
   }
