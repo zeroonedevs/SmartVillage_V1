@@ -28,6 +28,27 @@ const normalizeDate = value => {
   return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 };
 
+// Normalize external report URLs (Drive, Canva, etc.) and reject unsafe schemes
+const normalizeReportUrl = value => {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return null;
+  const candidate =
+    !/^https?:\/\//i.test(trimmed) && /^[a-z0-9.-]+\.[a-z]{2,}(\/|$|\?|#)/i.test(trimmed)
+      ? `https://${trimmed}`
+      : trimmed;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
+};
+
+const isSafeHref = link =>
+  typeof link === 'string' &&
+  (link.startsWith('/') || /^https?:\/\//i.test(link));
+
 const ActivitiesTab = () => {
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -35,6 +56,8 @@ const ActivitiesTab = () => {
   const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [reportSource, setReportSource] = useState('file'); // 'file' | 'link'
+  const [reportLinkInput, setReportLinkInput] = useState('');
   const router = useRouter();
 
   // Form State
@@ -128,15 +151,18 @@ const ActivitiesTab = () => {
         throw new Error('Invalid date. Please enter it as dd/mm/yyyy.');
       }
 
-      // 1. Upload Report if selected
-      if (selectedFile) {
-        const formData = new FormData();
-        formData.append('file', selectedFile);
-        formData.append('folder', 'reports');
+      // 1. Resolve report URL via PDF upload or external link
+      if (reportSource === 'file') {
+        if (!selectedFile) {
+          throw new Error('Please upload a PDF report file or switch to Paste Report Link.');
+        }
+        const uploadPayload = new FormData();
+        uploadPayload.append('file', selectedFile);
+        uploadPayload.append('folder', 'reports');
 
         const uploadRes = await fetch('/api/dashboard/upload', {
           method: 'POST',
-          body: formData,
+          body: uploadPayload,
         });
 
         const uploadData = await parseJsonSafe(uploadRes);
@@ -145,7 +171,13 @@ const ActivitiesTab = () => {
         }
         fileUrl = uploadData.fileUrl;
       } else {
-        throw new Error('Report file is required');
+        const normalizedUrl = normalizeReportUrl(reportLinkInput);
+        if (!normalizedUrl) {
+          throw new Error(
+            'Please enter a valid report URL starting with https:// (e.g. Google Drive or Canva link).'
+          );
+        }
+        fileUrl = normalizedUrl;
       }
 
       // 2. Save Activity Metadata
@@ -153,8 +185,9 @@ const ActivitiesTab = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...formData,
+          name: formData.name.trim(),
           date: isoDate,
+          studentsParticipated: Number(formData.studentsParticipated),
           reportLink: fileUrl,
         }),
       });
@@ -167,6 +200,7 @@ const ActivitiesTab = () => {
         setActivities([saveData.data, ...activities]);
         setFormData({ name: '', date: '', studentsParticipated: '' });
         setSelectedFile(null);
+        setReportLinkInput('');
         const input = document.getElementById('report-upload');
         if (input) input.value = '';
         toast.success('Activity added successfully!');
@@ -209,10 +243,15 @@ const ActivitiesTab = () => {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">
+              <label
+                htmlFor="activity-name"
+                className="block text-sm font-semibold text-gray-700 mb-1"
+              >
                 Activity Name
               </label>
               <input
+                id="activity-name"
+                name="name"
                 type="text"
                 value={formData.name}
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
@@ -222,8 +261,15 @@ const ActivitiesTab = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Date</label>
+              <label
+                htmlFor="activity-date"
+                className="block text-sm font-semibold text-gray-700 mb-1"
+              >
+                Date
+              </label>
               <input
+                id="activity-date"
+                name="date"
                 type="text"
                 inputMode="numeric"
                 placeholder="dd/mm/yyyy"
@@ -235,11 +281,17 @@ const ActivitiesTab = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">
+              <label
+                htmlFor="activity-students"
+                className="block text-sm font-semibold text-gray-700 mb-1"
+              >
                 Students Participated
               </label>
               <input
+                id="activity-students"
+                name="studentsParticipated"
                 type="number"
+                min={0}
                 value={formData.studentsParticipated}
                 onChange={e => setFormData({ ...formData, studentsParticipated: e.target.value })}
                 className="block w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 text-sm focus:bg-white focus:border-green-500 focus:ring-green-500 border transition-colors"
@@ -247,73 +299,169 @@ const ActivitiesTab = () => {
                 required
               />
             </div>
-            <div className="md:col-span-2">
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Report File (PDF only, Max 3MB)
-              </label>
-              <div className="flex items-center justify-center w-full">
-                <label
-                  htmlFor="report-upload"
-                  className="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-xl cursor-pointer bg-gray-50 hover:bg-gray-100 hover:border-green-400 transition-all"
-                >
-                  <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                    {selectedFile ? (
-                      <>
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="h-8 w-8 text-green-500 mb-2"
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                        <p className="mb-2 text-sm text-gray-700 font-semibold">
-                          {selectedFile.name}
-                        </p>
-                        <p className="text-xs text-gray-400">
-                          {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <svg
-                          className="w-8 h-8 mb-3 text-gray-400"
-                          aria-hidden="true"
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 20 16"
-                        >
-                          <path
-                            stroke="currentColor"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"
-                          />
-                        </svg>
-                        <p className="mb-2 text-sm text-gray-500">
-                          <span className="font-semibold text-green-600">
-                            Click to upload PDF report
-                          </span>
-                        </p>
-                        <p className="text-xs text-gray-400">PDF files only, maximum 3MB</p>
-                      </>
-                    )}
+
+            <div className="md:col-span-2 space-y-3">
+              <fieldset>
+                <legend className="block text-sm font-semibold text-gray-700 mb-2">
+                  Report Attachment
+                </legend>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                  <label
+                    htmlFor="report-source-file"
+                    className={`flex items-center gap-3 rounded-xl border p-3 cursor-pointer transition-all ${
+                      reportSource === 'file'
+                        ? 'border-green-600 bg-green-50/70 ring-1 ring-green-600'
+                        : 'border-gray-200 bg-white hover:border-gray-300'
+                    }`}
+                  >
+                    <input
+                      id="report-source-file"
+                      type="radio"
+                      name="reportSource"
+                      value="file"
+                      checked={reportSource === 'file'}
+                      onChange={() => {
+                        setReportSource('file');
+                        setError(null);
+                      }}
+                      className="h-4 w-4 accent-green-600"
+                    />
+                    <div>
+                      <div className="text-sm font-semibold text-gray-900">Upload PDF File</div>
+                      <div className="text-xs text-gray-500">PDF only, Max 3MB</div>
+                    </div>
+                  </label>
+
+                  <label
+                    htmlFor="report-source-link"
+                    className={`flex items-center gap-3 rounded-xl border p-3 cursor-pointer transition-all ${
+                      reportSource === 'link'
+                        ? 'border-green-600 bg-green-50/70 ring-1 ring-green-600'
+                        : 'border-gray-200 bg-white hover:border-gray-300'
+                    }`}
+                  >
+                    <input
+                      id="report-source-link"
+                      type="radio"
+                      name="reportSource"
+                      value="link"
+                      checked={reportSource === 'link'}
+                      onChange={() => {
+                        setReportSource('link');
+                        setError(null);
+                      }}
+                      className="h-4 w-4 accent-green-600"
+                    />
+                    <div>
+                      <div className="text-sm font-semibold text-gray-900">Upload File Link</div>
+                      <div className="text-xs text-gray-500">Google Drive, Canva, or web URL</div>
+                    </div>
+                  </label>
+                </div>
+              </fieldset>
+
+              {reportSource === 'file' ? (
+                <div>
+                  <label
+                    htmlFor="report-upload"
+                    className="block text-sm font-semibold text-gray-700 mb-2"
+                  >
+                    Report File (PDF only, Max 3MB)
+                  </label>
+                  <div className="flex items-center justify-center w-full">
+                    <label
+                      htmlFor="report-upload"
+                      className="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-xl cursor-pointer bg-gray-50 hover:bg-gray-100 hover:border-green-400 transition-all"
+                    >
+                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                        {selectedFile ? (
+                          <>
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              className="h-8 w-8 text-green-500 mb-2"
+                              viewBox="0 0 20 20"
+                              fill="currentColor"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                            <p className="mb-2 text-sm text-gray-700 font-semibold">
+                              {selectedFile.name}
+                            </p>
+                            <p className="text-xs text-gray-400">
+                              {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <svg
+                              className="w-8 h-8 mb-3 text-gray-400"
+                              aria-hidden="true"
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 20 16"
+                            >
+                              <path
+                                stroke="currentColor"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="2"
+                                d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"
+                              />
+                            </svg>
+                            <p className="mb-2 text-sm text-gray-500">
+                              <span className="font-semibold text-green-600">
+                                Click to upload PDF report
+                              </span>
+                            </p>
+                            <p className="text-xs text-gray-400">PDF files only, maximum 3MB</p>
+                          </>
+                        )}
+                      </div>
+                      <input
+                        id="report-upload"
+                        name="reportFile"
+                        type="file"
+                        accept="application/pdf"
+                        className="sr-only"
+                        onChange={handleFileChange}
+                        required={reportSource === 'file'}
+                      />
+                    </label>
                   </div>
+                </div>
+              ) : (
+                <div>
+                  <label
+                    htmlFor="report-link-input"
+                    className="block text-sm font-semibold text-gray-700 mb-1"
+                  >
+                    Report File Link (Google Drive, Canva, etc.)
+                  </label>
                   <input
-                    id="report-upload"
-                    type="file"
-                    accept="application/pdf"
-                    className="hidden"
-                    onChange={handleFileChange}
-                    required
+                    id="report-link-input"
+                    name="reportLink"
+                    type="url"
+                    inputMode="url"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    aria-describedby="report-link-help"
+                    value={reportLinkInput}
+                    onChange={e => setReportLinkInput(e.target.value)}
+                    placeholder="https://drive.google.com/file/d/... or https://www.canva.com/design/..."
+                    className="block w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 text-sm focus:bg-white focus:border-green-500 focus:ring-green-500 border transition-colors"
+                    required={reportSource === 'link'}
                   />
-                </label>
-              </div>
+                  <p id="report-link-help" className="mt-1.5 text-xs text-gray-500">
+                    Make sure link access is public (&ldquo;Anyone with the link&rdquo;) so visitors
+                    can open it from the Activities page.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -377,33 +525,38 @@ const ActivitiesTab = () => {
                 {activities.map(activity => (
                   <tr key={activity._id} className="hover:bg-gray-50/80 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-medium">
-                      {new Date(activity.date).toLocaleDateString()}
+                      {new Date(activity.date).toLocaleDateString('en-GB', { timeZone: 'UTC' })}
                     </td>
                     <td className="px-6 py-4 text-sm font-bold text-gray-900">{activity.name}</td>
                     <td className="px-6 py-4 text-sm text-gray-600 font-medium">
                       {activity.studentsParticipated} Students
                     </td>
                     <td className="px-6 py-4 text-sm">
-                      <a
-                        href={activity.reportLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-green-600 hover:text-green-800 font-medium hover:underline"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="h-4 w-4"
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
+                      {isSafeHref(activity.reportLink) ? (
+                        <a
+                          href={activity.reportLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-green-600 hover:text-green-800 font-medium hover:underline"
                         >
-                          <path
-                            fillRule="evenodd"
-                            d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                        View Report
-                      </a>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="h-4 w-4"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                          View Report
+                        </a>
+                      ) : (
+                        <span className="text-gray-400 italic">No report</span>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <button
