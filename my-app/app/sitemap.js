@@ -14,6 +14,7 @@ const PAGES = [
   '/reports/consolidated-activity-reports',
   '/reports/impact-reports',
   '/reports/village-profiles',
+  '/reports/village-books',
   '/reports/svr-policy',
 ];
 

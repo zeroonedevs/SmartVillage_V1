@@ -200,7 +200,7 @@ const FooterReportsTab = () => {
             <h3 className="text-xl font-bold text-gray-800">Add Footer Report</h3>
             <p className="text-sm text-gray-500">
               Upload a PDF or paste a link for Consolidated Activity Reports, Impact Reports,
-              Village Profiles, or SVR Policy
+              Village Profiles, Village Books, or SVR Policy
             </p>
           </div>
         </div>
@@ -408,7 +408,7 @@ const FooterReportsTab = () => {
       {/* Shareable Page URLs */}
       <div className="dash-panel p-5">
         <h3 className="text-sm font-semibold text-gray-800 mb-3">Public Report Pages</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
           {FOOTER_REPORT_CATEGORIES.map(item => (
             <Link
               key={item.slug}
@@ -429,7 +429,9 @@ const FooterReportsTab = () => {
         <div className="dash-panel-head flex-wrap gap-3">
           <div>
             <h3 className="text-base font-semibold text-slate-900">Uploaded Footer Reports</h3>
-            <p className="text-sm text-gray-500">Manage reports displayed across the 4 pages</p>
+            <p className="text-sm text-gray-500">
+              Manage reports displayed across the {FOOTER_REPORT_CATEGORIES.length} pages
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button

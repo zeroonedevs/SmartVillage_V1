@@ -199,16 +199,6 @@ export default function FooterReportPage({ categorySlug }) {
                       <span className="inline-flex items-center gap-1 rounded-md bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-800 border border-green-200">
                         {isExternal ? 'External Link' : 'PDF Document'}
                       </span>
-                      {report.createdAt && (
-                        <span className="text-xs text-gray-500">
-                          {new Date(report.createdAt).toLocaleDateString('en-GB', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                            timeZone: 'UTC',
-                          })}
-                        </span>
-                      )}
                     </div>
                     <h2 className="text-base sm:text-lg font-bold text-slate-900 break-words">
                       {report.title}

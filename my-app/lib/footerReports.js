@@ -21,6 +21,13 @@ export const FOOTER_REPORT_CATEGORIES = [
       'Baseline profiles, demographics, and development indicators of adopted villages.',
   },
   {
+    slug: 'village-books',
+    label: 'Village Books',
+    href: '/reports/village-books',
+    description:
+      'Published village books and comprehensive documentation records for adopted villages.',
+  },
+  {
     slug: 'svr-policy',
     label: 'SVR Policy',
     href: '/reports/svr-policy',
