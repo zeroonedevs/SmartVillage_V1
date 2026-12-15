@@ -5,6 +5,7 @@ import { Link as ScrollLink } from 'react-scroll';
 import './Footer.css';
 import Link from 'next/link';
 import { FaInstagram, FaLock } from 'react-icons/fa';
+import { FOOTER_REPORT_CATEGORIES } from '../../../lib/footerReports';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -110,6 +111,18 @@ const Footer = () => {
                       <li>
                         <Link href="/GOP">GOP</Link>
                       </li>
+                    </ul>
+                  </div>
+                </div>
+                <div className="Footer-two-in-two-in-boxes">
+                  <div className="Footer-two-in-two-in-boxes-in">
+                    <h3>Reports</h3>
+                    <ul>
+                      {FOOTER_REPORT_CATEGORIES.map(report => (
+                        <li key={report.slug}>
+                          <Link href={report.href}>{report.label}</Link>
+                        </li>
+                      ))}
                     </ul>
                   </div>
                 </div>

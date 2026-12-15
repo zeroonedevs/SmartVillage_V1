@@ -8,6 +8,7 @@ import DashboardChrome from './components/DashboardChrome';
 import RegistrationsTab from './components/RegistrationsTab';
 import GalleryTab from './components/GalleryTab';
 import ActivitiesTab from './components/ActivitiesTab';
+import FooterReportsTab from './components/FooterReportsTab';
 import UsersTab from './components/UsersTab';
 import NewsTab from './components/NewsTab';
 import AwardsTab from './components/AwardsTab';
@@ -35,6 +36,7 @@ const SVRDashboard = () => {
     registrations: 'GOP registrations',
     gallery: 'Gallery',
     activities: 'Activity reports',
+    'footer-reports': 'Footer reports',
     news: 'News',
     awards: 'Awards & honors',
     staff: 'Staff directory',
@@ -172,6 +174,8 @@ const SVRDashboard = () => {
                 (userRole === 'admin' || userRole === 'staff' || userRole === 'lead') && (
                   <ActivitiesTab />
                 )}
+              {activeTab === 'footer-reports' &&
+                (userRole === 'admin' || userRole === 'staff') && <FooterReportsTab />}
               {activeTab === 'users' && userRole === 'admin' && <UsersTab />}
               {activeTab === 'news' &&
                 (userRole === 'admin' || userRole === 'staff' || userRole === 'lead') && <NewsTab />}

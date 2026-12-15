@@ -11,6 +11,10 @@ const PAGES = [
   '/gallery',
   '/news',
   '/GOP',
+  '/reports/consolidated-activity-reports',
+  '/reports/impact-reports',
+  '/reports/village-profiles',
+  '/reports/svr-policy',
 ];
 
 export default function sitemap() {
