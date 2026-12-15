@@ -132,7 +132,7 @@ const Footer = () => {
                     <ul>
                       <li>
                         <ScrollLink to="home-eight" offset={-70} smooth={true} duration={600}>
-                          Annual Reports
+                          Activities
                         </ScrollLink>
                       </li>
                       <li>

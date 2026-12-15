@@ -16,7 +16,7 @@ const ABOUT_LINKS = [
 
 const SECTION_LINKS = [
   { to: 'home-seven', label: 'Our Work' },
-  { to: 'home-eight', label: 'Annual Report' },
+  { to: 'home-eight', label: 'Activities' },
   { to: 'home-five', label: 'Parameters' },
 ];
 

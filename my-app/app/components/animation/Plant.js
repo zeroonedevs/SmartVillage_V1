@@ -49,13 +49,6 @@ const SvgAnimation = () => {
     });
   };
 
-  // Handle click event
-  const handleClick = () => {
-    drawMainStem();
-    drawStems();
-    drawLeaves();
-  };
-
   // Animate SVG on component mount
   useEffect(() => {
     drawMainStem();
@@ -67,7 +60,6 @@ const SvgAnimation = () => {
   return (
     <div
       ref={rootRef}
-      onClick={handleClick}
       style={{
         position: 'relative',
         display: 'flex',
@@ -77,6 +69,8 @@ const SvgAnimation = () => {
         minHeight: '100%',
         width: '100%',
         backgroundColor: 'white',
+        cursor: 'pointer',
+        userSelect: 'none',
       }}
     >
       <svg
@@ -142,6 +136,16 @@ const SvgAnimation = () => {
         <h1 style={{ fontSize: '2rem', color: 'green' }}>Smart Village Revolution</h1>
         <p>Powered by</p>
         <h2>K L Deemed to be University</h2>
+        <p
+          style={{
+            marginTop: '1.25rem',
+            fontSize: '0.85rem',
+            color: '#475569',
+            letterSpacing: '0.02em',
+          }}
+        >
+          Tap anywhere to skip
+        </p>
       </div>
       <div
         style={{

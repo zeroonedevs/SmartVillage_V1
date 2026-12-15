@@ -62,14 +62,26 @@ export default function Home() {
     });
   }, []);
 
+  const dismissPlantPreloader = () => {
+    sessionStorage.setItem(PLANT_PRELOADER_SESSION_KEY, 'true');
+    setShowPlantPreloader(false);
+  };
+
   useEffect(() => {
     if (!preloaderBootstrapped || !showPlantPreloader) return;
     const durationMs = 3000;
-    const t = setTimeout(() => {
-      sessionStorage.setItem(PLANT_PRELOADER_SESSION_KEY, 'true');
-      setShowPlantPreloader(false);
-    }, durationMs);
-    return () => clearTimeout(t);
+    const t = setTimeout(dismissPlantPreloader, durationMs);
+    const onKeyDown = e => {
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        dismissPlantPreloader();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [preloaderBootstrapped, showPlantPreloader]);
 
   useEffect(() => {
@@ -115,7 +127,13 @@ export default function Home() {
 
   if (showPlantPreloader) {
     return (
-      <div className="fixed inset-0 z-[2147483647] overflow-auto bg-white">
+      <div
+        className="fixed inset-0 z-[2147483647] overflow-auto bg-white cursor-pointer"
+        onClick={dismissPlantPreloader}
+        role="button"
+        tabIndex={0}
+        aria-label="Skip intro animation"
+      >
         <PlantPreloader />
       </div>
     );
